@@ -1,0 +1,3 @@
+add_assist_plugin(assist_haptics)
+add_assist_plugin(assist_haptics_sofa)
+add_assist_plugin(assist_haptics_gl)
