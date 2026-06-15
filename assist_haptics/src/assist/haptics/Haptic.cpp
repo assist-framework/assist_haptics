@@ -3,7 +3,7 @@
 
 namespace assist::haptics {
 
-static int GeomagicSchedulerClass = core::ObjectFactory::RegisterObject()
+static int hapticClass = core::ObjectFactory::RegisterObject()
 .add<ProceduralMotion>("ProceduralMotion")
 ;
 

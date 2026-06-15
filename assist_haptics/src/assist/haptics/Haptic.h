@@ -36,10 +36,10 @@ public:
     Params<double> p_force_scale;
     Params<double> p_max_force;
 
-    Haptic(bool is_paused = false)
+    Haptic(bool start_paused = true)
     : core::TaskInput_OnSignal<HapticControl>("sync", "Stops the thread to synchronize with the simulation.")
-    , m_pause_required(is_paused)
-    , m_pause_granted(is_paused)
+    , m_pause_required(start_paused)
+    , m_pause_granted(start_paused)
     , ev_step(_init("step", "Step the haptic thread"))
     , d_force(_init("force","Link to the force"))
     , d_end_effector(_init("end_effector","Position and orientation of the end effector"))
