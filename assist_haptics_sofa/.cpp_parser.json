@@ -1,0 +1,50 @@
+{
+    "dependencies": "assist_core;assist_sofa;assist_haptics;assist_simuFactory",
+    "module": "assist_haptics_sofa",
+    "sources": {
+        "src/assist/haptics_sofa/RecordedMotion.cpp": {
+            "factories": {
+                "core::ObjectFactory": {
+                    "RegisterObject": [
+                        {
+                            "class": "RecordedMotion",
+                            "params": [
+                                "\"RecordedMotion\""
+                            ]
+                        }
+                    ]
+                }
+            },
+            "file_hash": "6522a3eb04afe37d",
+            "include_path": "assist/haptics_sofa/RecordedMotion.cpp"
+        },
+        "src/assist/haptics_sofa/RecordedMotion.h": {
+            "classes": {
+                "RecordedMotion": {
+                    "bases": [
+                        "FakeHaptic",
+                        "sofaplugin::AssistSofaContext"
+                    ],
+                    "constructors": [
+                        {
+                            "base_calls": [],
+                            "initializers": [
+                                "p_filename(_init(\"filename\", \"Record file\"))"
+                            ]
+                        }
+                    ],
+                    "members": {
+                        "p_filename": "core::Params<std::string>"
+                    },
+                    "methods": [
+                        "RecordedMotion()",
+                        "void execute() override"
+                    ],
+                    "namespace": "assist::haptics"
+                }
+            },
+            "file_hash": "56f858be5fb4598b",
+            "include_path": "assist/haptics_sofa/RecordedMotion.h"
+        }
+    }
+}
