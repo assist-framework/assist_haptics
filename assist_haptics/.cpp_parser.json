@@ -29,6 +29,7 @@
                             "base_calls": [],
                             "initializers": [
                                 "core::LocalTask(init)",
+                                "core::TaskInput_OnInternalSignal<int>(&init.owner->m_do_task)",
                                 "owner(*init.owner)"
                             ]
                         }
@@ -37,7 +38,7 @@
                         "m_do_task": "core::InternalSignal<int>",
                         "m_haptic_thread": "std::thread",
                         "m_running": "std::atomic<bool>",
-                        "m_task": "struct FakeHapticTask : public core::LocalTask, public core::TaskInput_OnInternalSignal<int> {\n        FakeHaptic& owner;\n\n        FakeHapticTask(core::InitTask<FakeHaptic> const& init) \n            : core::LocalTask(init)\n            , owner(*init.owner) \n        {\n            addInternalInput({&owner.m_do_task});\n        }\n\n        void on_internal_signal(int*) override {\n            owner.execute();\n            owner.ev_step.notify_event();\n        }\n    }",
+                        "m_task": "struct FakeHapticTask : public core::LocalTask, public core::TaskInput_OnInternalSignal<int> {\n        FakeHaptic& owner;\n\n        FakeHapticTask(core::InitTask<FakeHaptic> const& init)\n            : core::LocalTask(init)\n            , core::TaskInput_OnInternalSignal<int>(&init.owner->m_do_task)\n            , owner(*init.owner) \n        {\n            addInternalInput({&owner.m_do_task});\n        }\n\n        void on_internal_signal(int*) override {\n            owner.execute();\n            owner.ev_step.notify_event();\n        }\n    }",
                         "p_asynchronous": "core::Params<bool>",
                         "p_ellapsed": "core::Params<uint>",
                         "p_synchronous_step": "core::Params<uint>"
@@ -62,6 +63,7 @@
                             "base_calls": [],
                             "initializers": [
                                 "core::LocalTask(init)",
+                                "core::TaskInput_OnInternalSignal<int>(&init.owner->m_do_task)",
                                 "owner(*init.owner)"
                             ]
                         }
@@ -74,7 +76,7 @@
                     "namespace": "assist::haptics"
                 }
             },
-            "file_hash": "39951a5d47d52c17",
+            "file_hash": "69e8c34a95bfeea3",
             "include_path": "assist/haptics/FakeHaptic.h"
         },
         "src/assist/haptics/Haptic.cpp": {

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "assist/core/model/tasks/TaskInputs.h"
 #include <assist/haptics/Haptic.h>
 
 namespace assist::haptics {
@@ -43,8 +44,9 @@ public:
     struct FakeHapticTask : public core::LocalTask, public core::TaskInput_OnInternalSignal<int> {
         FakeHaptic& owner;
 
-        FakeHapticTask(core::InitTask<FakeHaptic> const& init) 
+        FakeHapticTask(core::InitTask<FakeHaptic> const& init)
             : core::LocalTask(init)
+            , core::TaskInput_OnInternalSignal<int>(&init.owner->m_do_task)
             , owner(*init.owner) 
         {
             addInternalInput({&owner.m_do_task});
