@@ -24,7 +24,7 @@ public:
     : visual::SubMenuBar("Haptic Control") {}
 
     Controller * getController() {
-        for (auto it=core::Context::getRootContext()->getTasks().cbegin();it!=core::Context::getRootContext()->getTasks().cend();it++) {
+        for (auto it=core::RootContext::getRootContext()->getTasks().cbegin();it!=core::RootContext::getRootContext()->getTasks().cend();it++) {
             if (auto a = dynamic_cast<Controller*>(*it)) {
                 return a;
             }
