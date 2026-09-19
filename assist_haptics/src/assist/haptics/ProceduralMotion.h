@@ -49,7 +49,7 @@ public:
         });
     }
 
-    void execute() {
+    void execute() override {
         auto & pos = d_end_effector.beginEdit().getCenter();
 
         auto const& base = p_base_position.getValue();

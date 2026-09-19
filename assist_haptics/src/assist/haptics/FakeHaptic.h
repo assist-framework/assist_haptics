@@ -35,7 +35,7 @@ public:
         });
     }
 
-    ~FakeHaptic()
+    ~FakeHaptic() override
     {
         m_running = false;
         m_haptic_thread.join();

@@ -45,7 +45,7 @@
                     },
                     "methods": [
                         "FakeHaptic()",
-                        "~FakeHaptic()",
+                        "~FakeHaptic() override",
                         "FakeHapticTask(core::InitTask<FakeHaptic> const& init)",
                         "void on_internal_signal(int*) override",
                         "void haptic_loop()",
@@ -76,7 +76,7 @@
                     "namespace": "assist::haptics"
                 }
             },
-            "file_hash": "69e8c34a95bfeea3",
+            "file_hash": "ed8b3218c5cdac51",
             "include_path": "assist/haptics/FakeHaptic.h"
         },
         "src/assist/haptics/Haptic.cpp": {
@@ -198,12 +198,12 @@
                     },
                     "methods": [
                         "ProceduralMotion()",
-                        "void execute()"
+                        "void execute() override"
                     ],
                     "namespace": "assist::haptics"
                 }
             },
-            "file_hash": "6e99fb52627a9d66",
+            "file_hash": "2c98a8722dcdf488",
             "include_path": "assist/haptics/ProceduralMotion.h"
         }
     }
