@@ -43,7 +43,7 @@
                     "namespace": "assist::haptics"
                 }
             },
-            "file_hash": "56f858be5fb4598b",
+            "file_hash": "4870b7f3aab2a2c6",
             "include_path": "assist/haptics_sofa/RecordedMotion.h"
         }
     }
