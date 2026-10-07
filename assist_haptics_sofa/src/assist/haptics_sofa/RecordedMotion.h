@@ -32,7 +32,8 @@ public:
 
         auto & pos = d_end_effector.beginEdit();
 
-        auto const& rigid = mechanical_object->readPositions()[0];
+        const auto positions = mechanical_object->readPositions();
+        const auto& rigid = positions[0];
         auto const& p = rigid.getCenter();
         auto const& o = rigid.getOrientation();
         pos.getCenter() = {p[0], p[1], p[2]};
