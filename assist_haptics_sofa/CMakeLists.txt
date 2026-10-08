@@ -22,4 +22,10 @@ find_package(assist_simuFactory REQUIRED)
 add_library(${PROJECT_NAME} SHARED ${SOURCE_FILES} ${HEADER_FILES})
 target_link_libraries(${PROJECT_NAME} assist_core assist_sofa assist_haptics assist_simuFactory)
 
-assist_create_plugin(${PROJECT_NAME})
+assist_create_plugin(${PROJECT_NAME}
+    description [[SOFA bindings for Assist haptic interfaces]]
+    persistence [[silent]]
+    auto-load [[
+assist_haptics
+assist_sofa
+]])
