@@ -22,7 +22,6 @@ public:
     FakeHaptic()
         : Haptic(true)
         , m_running(true)
-        , m_haptic_thread(std::bind(&FakeHaptic::haptic_loop, this))
         , m_do_task(this)
         , p_ellapsed(_init(1u, "ms_ellapsed", "milliseconds between two haptic step"))
         , p_asynchronous(_init(true, "asynchronous", "Runs the motion on its own thread"))
@@ -33,13 +32,23 @@ public:
             if(!p_asynchronous.getValue())
                 set_pause(true);
         });
+        m_haptic_thread = std::thread(&FakeHaptic::haptic_loop, this);
     }
 
     ~FakeHaptic() override
     {
-        m_running = false;
-        m_haptic_thread.join();
+        stopHapticThread();
     }
+
+protected:
+    void stopHapticThread() {
+        m_running = false;
+        m_pause_required = false;
+        m_pause_required.notify_all();
+        if(m_haptic_thread.joinable()) m_haptic_thread.join();
+    }
+
+public:
 
     struct FakeHapticTask : public core::LocalTask, public core::TaskInput_OnInternalSignal<int> {
         FakeHaptic& owner;
@@ -62,12 +71,14 @@ public:
 
     void haptic_loop() {
         while(m_running) {
-            while(m_pause_required.load() || !p_asynchronous.getValue()) {
+            while(m_running && (m_pause_required.load() || !p_asynchronous.getValue())) {
                 m_pause_granted = true;
                 m_pause_granted.notify_all();
                 m_pause_required.wait(true);
                 m_pause_granted = false;
             }
+
+            if(!m_running) break;
 
             m_do_task.notify_event();
 
