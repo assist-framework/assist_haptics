@@ -21,9 +21,9 @@ public:
         auto const& pos = e.getCenter();
         auto const& dir = e.getOrientation();
 
-        auto front = 10 * dir.rotate(Vec3d(0, 0, -1));
-        auto up = 10 * dir.rotate(Vec3d(0, 1, 0));
-        auto right = 10 * dir.rotate(Vec3d(1, 0, 0));
+        auto front = robot->p_scale.getValue() * dir.rotate(Vec3d(0, 0, -1));
+        auto up = robot->p_scale.getValue() * dir.rotate(Vec3d(0, 1, 0));
+        auto right = robot->p_scale.getValue() * dir.rotate(Vec3d(1, 0, 0));
 
         glDisable(GL_LIGHTING);
         glLineWidth(1);

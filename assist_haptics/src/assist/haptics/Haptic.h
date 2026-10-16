@@ -7,6 +7,7 @@
 
 namespace assist::haptics {
 
+/// @brief Controls Haptic node to either pause or resume their inner thread.
 struct HapticControl {
     HapticControl(bool pause) : m_paused(pause) {}
 
@@ -17,6 +18,7 @@ private:
     bool m_paused;
 };
 
+/// @brief A base class providing a common thread-safe API for Haptics devices.
 class Haptic : public virtual core::SimpleTaskNode
              , public core::TaskInput_OnSignal<HapticControl>
 {
@@ -43,9 +45,9 @@ public:
     , ev_step(_init("step", "Step the haptic thread"))
     , d_force(_init("force","Link to the force"))
     , d_end_effector(_init("end_effector","Position and orientation of the end effector"))
-    , p_base_position(_init(Vec3d(0, 0, 0), "base_position", "Base haptic position"))
-    , p_base_orientation(_init(Quat(0, 0, 0, 1), "base_orientation", "Base orientation in the virtual world"))
-    , p_tool_orientation(_init("tool_orientation", "Recitfy the orientation between the haptic device's frame and the simulation's frame"))
+    , p_base_position(_init(Vec3d(0, 0, 0), "base_position", "Position of the interface's base"))
+    , p_base_orientation(_init(Quat(0, 0, 0, 1), "base_orientation", "Orientation of the interface's base"))
+    , p_tool_orientation(_init(Quat(0, 0, 0, 1), "tool_orientation", "Orientation of the virtual tool"))
     , p_scale(_init(1.0, "scale", "Scale of the haptic scene"))
     , p_force_scale(_init(0.001, "force_scale", "Scale applied to the rendered forces"))
     , p_max_force(_init(0.0, "max_force", "Max force outputed to the device"))
@@ -55,7 +57,17 @@ public:
         set_pause(ev->is_paused());
     }
 
+    
+    /// @brief Returns the world base's position accounting for the interface's inner model
+    virtual Vec3d get_world_base_position() const { return p_base_position.getValue(); }
+    /// @brief Returns the world base's orientation accounting for the interface's inner model
+    virtual Quatd get_world_base_orientation() const { return p_base_orientation.getValue(); }
+    /// @brief Returns the world scale accounting for the interface's inner model
+    virtual double get_world_scale() const { return p_scale.getValue(); }
+
 protected:
+    /// @brief Passively wait until a resume control is sent.
+    /// Should be called from the haptic thread
     void wait_if_paused() {
         while(m_pause_required.load()) {
             m_pause_granted = true;
@@ -65,6 +77,8 @@ protected:
         }
     }
 
+    /// @brief Ask the thread to pause or resume. If paused, passively wait until the thread effectively pauses.
+    /// Should be called from the control thread
     inline void set_pause(bool do_pause) {
         m_pause_required.store(do_pause);
         m_pause_required.notify_all();
@@ -74,14 +88,17 @@ protected:
         }
     }
 
-    inline void set_end_effector(Vec3d const& position, Quat const& orientation)
+    /// @brief Given a position and an orientation in the haptic's frame, updates the end_effector in the simulation's frame, accordingly to the scale, base position, orientation, and tool orientation given as parameters.
+    inline void set_local_end_effector(Vec3d const& position, Quat const& orientation)
     {
         auto & end_effector = d_end_effector.beginEdit();
-        end_effector.getCenter() = p_base_orientation.getValue().rotate((p_scale.getValue() * position)) + p_base_position.getValue();
+        end_effector.getCenter() = p_base_orientation.getValue().rotate((get_world_scale() * position)) + get_world_scale() * p_base_position.getValue();
         end_effector.getOrientation() = p_base_orientation.getValue() * orientation * p_tool_orientation.getValue();
         end_effector.getOrientation().normalize();
+        d_end_effector.endEdit();
     }
 
+    /// @brief Given a force expressed in the simulation's frame, transforms it to the haptic's frame, while enforcing the parameter max_force.
     inline void get_real_force(Vec3d & force)
     {
         force = p_base_orientation.getValue().inverseRotate(force)  * p_force_scale.getValue();
