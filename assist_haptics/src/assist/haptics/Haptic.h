@@ -27,7 +27,7 @@ protected:
     std::atomic<bool> m_pause_granted;
 
 public:
-    SignalOut<int> ev_step;
+    SignalOut<core::RTEvent> ev_step;
     DataLinkIn<Vec3d> d_force;
     DataOut<Rigid3d> d_end_effector;
 
@@ -92,7 +92,7 @@ protected:
     inline void set_local_end_effector(Vec3d const& position, Quat const& orientation)
     {
         auto & end_effector = d_end_effector.beginEdit();
-        end_effector.getCenter() = p_base_orientation.getValue().rotate((get_world_scale() * position)) + get_world_scale() * p_base_position.getValue();
+        end_effector.getCenter() = p_base_orientation.getValue().rotate((get_world_scale() * position)) + p_base_position.getValue();
         end_effector.getOrientation() = p_base_orientation.getValue() * orientation * p_tool_orientation.getValue();
         end_effector.getOrientation().normalize();
         d_end_effector.endEdit();
