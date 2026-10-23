@@ -4,6 +4,7 @@
 #include <assist/core/components/RTScheduler.h>
 #include <assist/core/type/RigidTypes.h>
 #include <atomic>
+#include <chrono>
 
 namespace assist::haptics {
 
@@ -25,6 +26,10 @@ class Haptic : public virtual core::SimpleTaskNode
 protected:
     std::atomic<bool> m_pause_required;
     std::atomic<bool> m_pause_granted;
+
+    using clock_t = std::chrono::high_resolution_clock;
+    clock_t m_clock;
+    clock_t::time_point m_last_tick;
 
 public:
     SignalOut<core::RTEvent> ev_step;
@@ -85,7 +90,8 @@ protected:
         if(do_pause) {
             while(!m_pause_granted.load())
                 m_pause_granted.wait(false);
-        }
+        } else
+            m_last_tick = clock_t::now();
     }
 
     /// @brief Given a position and an orientation in the haptic's frame, updates the end_effector in the simulation's frame, accordingly to the scale, base position, orientation, and tool orientation given as parameters.
@@ -101,13 +107,20 @@ protected:
     /// @brief Given a force expressed in the simulation's frame, transforms it to the haptic's frame, while enforcing the parameter max_force.
     inline void get_real_force(Vec3d & force)
     {
-        force = p_base_orientation.getValue().inverseRotate(force)  * p_force_scale.getValue();
+        force = p_base_orientation.getValue().inverseRotate(force) * p_force_scale.getValue();
 
-        if(p_max_force.getValue() > 0.0) {
-            auto ratio = force.norm() / p_max_force.getValue();
-            if(ratio > 1.0)
-                force /= ratio;
+        if(p_max_force.getValue() > std::numeric_limits<double>::min()) {
+            auto ratio = p_max_force.getValue() / force.norm();
+            if(ratio < 1.0) // if the force's norm is greater than max force
+                force *= ratio;
         }
+    }
+
+    /// @brief Returns the elapsed time since the last call to get_dt
+    double get_dt() {
+        auto tick = m_last_tick;
+        m_last_tick = clock_t::now();
+        return std::chrono::duration_cast<std::chrono::microseconds>(m_last_tick - tick).count() / 1000000.0;
     }
 };
 

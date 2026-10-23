@@ -5,9 +5,7 @@
 
 namespace assist::haptics {
 
-/**
- * @brief Helper class for simulated haptic control
- */
+/// @brief Helper class to simulate haptic motion.
 class FakeHaptic : public Haptic
 {
     std::atomic<bool> m_running;
@@ -57,16 +55,15 @@ public:
             : core::LocalTask(init)
             , core::TaskInput_OnInternalSignal<int>(&init.owner->m_do_task)
             , owner(*init.owner) 
-        {
-            addInternalInput({&owner.m_do_task});
-        }
+        {}
 
         void on_internal_signal(int*) override {
             owner.execute();
-            owner.ev_step.notify_event();
+            owner.ev_step.notify_event(owner.get_dt());
         }
     } m_task;
 
+    /// @brief The function called at each thread step
     virtual void execute() = 0;
 
     void haptic_loop() {
