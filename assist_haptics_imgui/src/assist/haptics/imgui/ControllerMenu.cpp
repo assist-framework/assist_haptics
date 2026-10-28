@@ -7,8 +7,4 @@ static void initPlugin(void) {
     visual::MenuBar::getMenu().addItem(visual::BaseMenuBar::SPtr(new ControllerMenu));
 }
 
-
-static int hapticClass = core::ObjectFactory::RegisterObject()
-.add<Controller>("Creates a tab to control haptic threads");
-
 }

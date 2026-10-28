@@ -3,21 +3,11 @@
 #include <assist/core/model/nodes/SimpleTaskNode.h>
 #include <assist/core/components/RTScheduler.h>
 #include <assist/core/type/RigidTypes.h>
+#include <assist/haptics/Controller.h>
 #include <atomic>
 #include <chrono>
 
 namespace assist::haptics {
-
-/// @brief Controls Haptic node to either pause or resume their inner thread.
-struct HapticControl {
-    HapticControl(bool pause) : m_paused(pause) {}
-
-    inline bool is_paused() { return m_paused; }
-    inline bool is_resumed() { return !m_paused; }
-
-private:
-    bool m_paused;
-};
 
 /// @brief A base class providing a common thread-safe API for Haptics devices.
 class Haptic : public virtual core::SimpleTaskNode
@@ -37,7 +27,7 @@ public:
     DataOut<Rigid3d> d_end_effector;
 
     Params<Vec3d> p_base_position;
-    Params<Quatd> p_base_orientation;
+    Params<Quat> p_base_orientation;
     Params<Quat> p_tool_orientation;
     Params<double> p_scale;
     Params<double> p_force_scale;
@@ -67,6 +57,8 @@ public:
     virtual Vec3d get_world_base_position() const { return p_base_position.getValue(); }
     /// @brief Returns the world base's orientation accounting for the interface's inner model
     virtual Quatd get_world_base_orientation() const { return p_base_orientation.getValue(); }
+    /// @brief Returns the world tool's orientation accounting for the interface's inner model
+    virtual Quatd get_world_tool_orientation() const { return p_tool_orientation.getValue(); }
     /// @brief Returns the world scale accounting for the interface's inner model
     virtual double get_world_scale() const { return p_scale.getValue(); }
 
@@ -98,8 +90,8 @@ protected:
     inline void set_local_end_effector(Vec3d const& position, Quat const& orientation)
     {
         auto & end_effector = d_end_effector.beginEdit();
-        end_effector.getCenter() = p_base_orientation.getValue().rotate((get_world_scale() * position)) + p_base_position.getValue();
-        end_effector.getOrientation() = p_base_orientation.getValue() * orientation * p_tool_orientation.getValue();
+        end_effector.getCenter() = get_world_base_orientation().rotate((get_world_scale() * position)) + get_world_base_position();
+        end_effector.getOrientation() = get_world_base_orientation() * orientation * get_world_tool_orientation();
         end_effector.getOrientation().normalize();
         d_end_effector.endEdit();
     }
@@ -107,7 +99,7 @@ protected:
     /// @brief Given a force expressed in the simulation's frame, transforms it to the haptic's frame, while enforcing the parameter max_force.
     inline void get_real_force(Vec3d & force)
     {
-        force = p_base_orientation.getValue().inverseRotate(force) * p_force_scale.getValue();
+        force = get_world_base_orientation().inverseRotate(force) * p_force_scale.getValue();
 
         if(p_max_force.getValue() > std::numeric_limits<double>::min()) {
             auto ratio = p_max_force.getValue() / force.norm();

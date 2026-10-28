@@ -1,3 +1,5 @@
+#pragma once
+
 #include <assist/haptics/FakeHaptic.h>
 #include <random>
 
