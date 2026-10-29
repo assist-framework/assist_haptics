@@ -11,6 +11,8 @@
 namespace assist::haptics {
 
 /// @brief A base class providing a common thread-safe API for Haptics devices.
+/// TODO : This class should be split between the Haptic and Robotic part.
+/// The Robot base class will probably inherit from the Haptic one, but some Haptic nodes (FakeHaptic, Procedural motion and so on) have no business dealing with joints.
 class Haptic : public virtual core::SimpleTaskNode
              , public core::TaskInput_OnSignal<HapticControl>
 {
@@ -100,14 +102,6 @@ protected:
         end_effector.getOrientation() = get_world_base_orientation() * orientation * get_world_tool_orientation();
         end_effector.getOrientation().normalize();
         d_end_effector.endEdit();
-    }
-
-    /// @brief Publishes the raw joint values of the device (same thread as the end effector)
-    inline void set_joints(const std::vector<double> & joints)
-    {
-        auto & out = d_joints.beginEdit();
-        out = joints;
-        d_joints.endEdit();
     }
 
     /// @brief Given a force expressed in the simulation's frame, transforms it to the haptic's frame, while enforcing the parameter max_force.

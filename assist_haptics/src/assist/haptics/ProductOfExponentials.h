@@ -43,15 +43,19 @@ public:
     unsigned size() const { return joints.size(); }
 
     // ------------------------------------------------------------------ mapping
-    std::vector<double> thetas(const std::vector<double> & q) const {
+    std::vector<double> thetas(double const* q, size_t s) const {
         const unsigned n = size();
         std::vector<double> t(n, 0.0);
-        for (unsigned i = 0; i < n && i < q.size(); i++) {
+        for (unsigned i = 0; i < n && i < s; i++) {
             if (A.size() != n * n) t[i] = q[i];
-            else for (unsigned j = 0; j < n && j < q.size(); j++) t[i] += A[i * n + j] * q[j];
+            else for (unsigned j = 0; j < n && j < s; j++) t[i] += A[i * n + j] * q[j];
             if (b.size() == n) t[i] += b[i];
         }
         return t;
+    }
+
+    std::vector<double> thetas(const std::vector<double> & q) const {
+        return thetas(q.data(), q.size());
     }
 
     // ------------------------------------------------------------------ kinematics (theta: angles of the model)
