@@ -5,6 +5,7 @@
 #include <assist/core/type/RigidTypes.h>
 #include <assist/haptics/Controller.h>
 #include <atomic>
+#include <vector>
 #include <chrono>
 
 namespace assist::haptics {
@@ -25,6 +26,7 @@ public:
     SignalOut<core::RTEvent> ev_step;
     DataLinkIn<Vec3d> d_force;
     DataOut<Rigid3d> d_end_effector;
+    DataOut<std::vector<double>> d_joints;
 
     Params<Vec3d> p_base_position;
     Params<Quat> p_base_orientation;
@@ -40,6 +42,7 @@ public:
     , ev_step(_init("step", "Step the haptic thread"))
     , d_force(_init("force","Link to the force"))
     , d_end_effector(_init("end_effector","Position and orientation of the end effector"))
+    , d_joints(_init("joints","Raw joint values given by the driver of the device"))
     , p_base_position(_init(Vec3d(0, 0, 0), "base_position", "Position of the interface's base"))
     , p_base_orientation(_init(Quat(0, 0, 0, 1), "base_orientation", "Orientation of the interface's base"))
     , p_tool_orientation(_init(Quat(0, 0, 0, 1), "tool_orientation", "Orientation of the virtual tool"))
@@ -59,7 +62,10 @@ public:
     virtual Quatd get_world_base_orientation() const { return p_base_orientation.getValue(); }
     /// @brief Returns the world tool's orientation accounting for the interface's inner model
     virtual Quatd get_world_tool_orientation() const { return p_tool_orientation.getValue(); }
-    /// @brief Returns the world scale accounting for the interface's inner model
+    /// @brief Returns the world scale accounting for the interface's inner model.
+    /// The world of Assist is in cm: a device whose driver does not give cm overrides this function to convert its
+    /// unit, for instance a driver in mm: `return p_scale.getValue() * 0.1;` (in m: * 100). `scale` stays a pure
+    /// amplification (1: real size).
     virtual double get_world_scale() const { return p_scale.getValue(); }
 
 protected:
@@ -94,6 +100,14 @@ protected:
         end_effector.getOrientation() = get_world_base_orientation() * orientation * get_world_tool_orientation();
         end_effector.getOrientation().normalize();
         d_end_effector.endEdit();
+    }
+
+    /// @brief Publishes the raw joint values of the device (same thread as the end effector)
+    inline void set_joints(const std::vector<double> & joints)
+    {
+        auto & out = d_joints.beginEdit();
+        out = joints;
+        d_joints.endEdit();
     }
 
     /// @brief Given a force expressed in the simulation's frame, transforms it to the haptic's frame, while enforcing the parameter max_force.
