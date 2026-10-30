@@ -5,11 +5,56 @@
 
 #include <cctype>
 #include <cmath>
-#include <sstream>
-#include <string>
 #include <vector>
 
 namespace assist::haptics {
+
+class ProductOfExponentialsBase {
+public:
+    struct Joint {
+        constexpr Joint(Vec3d const& d, Vec3d const& pt, bool p = false) : prismatic(p), direction(d), point(pt) {}
+
+        bool prismatic = false;
+        Vec3d direction{0, 0, 1};
+        Vec3d point{0, 0, 0};
+    };
+
+    static Rigid identity() { return Rigid(Vec3d(0, 0, 0), Quat(0, 0, 0, 1)); }
+    virtual unsigned size() const = 0;
+    virtual Joint getJoint(size_t i) const = 0;
+
+    virtual std::vector<double> thetas(double const* q, size_t s) const = 0;
+
+    std::vector<double> thetas(const std::vector<double> & q) const {
+        return thetas(q.data(), q.size());
+    }
+
+    // pose of the body k (0: base, k: moved by the joints 0..k-1), relative to its pose for theta = 0
+    Rigid body(unsigned k, const std::vector<double> & theta) const {
+        Rigid T = identity();
+        for (unsigned i = 0; i < k && i < size() && i < theta.size(); i++) T = compose(T, exponential(i, theta[i]));
+        return T;
+    }
+
+    Rigid exponential(unsigned i, double theta) const {
+        const Joint & j = getJoint(i);
+        if (j.prismatic) return Rigid(j.direction * theta, Quat(0, 0, 0, 1));
+        const Vec3d r = j.direction * theta;
+        const Quat R = Quat::createFromRotationVector(r[0], r[1], r[2]);
+        return Rigid(j.point - R.rotate(j.point), R);   // rotation around the axis through p
+    }
+
+    static Rigid compose(const Rigid & a, const Rigid & b) {
+        Quat q = a.getOrientation() * b.getOrientation();
+        q.normalize();
+        return Rigid(a.getCenter() + a.getOrientation().rotate(b.getCenter()), q);
+    }
+
+    static Rigid inverse(const Rigid & a) {
+        const Quat qi = a.getOrientation().inverse();
+        return Rigid(qi.rotate(-a.getCenter()), qi);
+    }
+};
 
 /*!
 * \brief Kinematic model of any serial device: product of exponentials (Brockett), with the mapping from the raw
@@ -27,107 +72,44 @@ namespace assist::haptics {
 *   model:    n  R|P wx wy wz px py pz  ...  tool x y z qx qy qz qw
 *   mapping:  A (n x n, row by row)  b (n)        empty: identity
 */
-class ProductOfExponentials {
+template<size_t NbJoints>
+class ProductOfExponentials : public ProductOfExponentialsBase {
 public:
-    struct Joint {
-        bool prismatic = false;
-        Vec3d direction{0, 0, 1};
-        Vec3d point{0, 0, 0};
-    };
+    constexpr ProductOfExponentials(
+        std::array<Joint, NbJoints> const& PoE_model,
+        Rigid const& tool,
+        std::array<double, NbJoints * NbJoints> const& A,
+        std::array<double, NbJoints> const& b
+    ) : m_joints(PoE_model), m_tool(tool), m_A(A), m_b(b) {}
 
-    std::vector<Joint> joints;
-    Rigid tool = identity();
-    std::vector<double> A;   // n x n, row major (empty: identity)
-    std::vector<double> b;   // n (empty: zero)
+    std::array<Joint, NbJoints> m_joints;
+    Rigid m_tool;
+    std::array<double, NbJoints * NbJoints> m_A;   // row major matrix
+    std::array<double, NbJoints> m_b;
 
-    unsigned size() const { return joints.size(); }
+    constexpr unsigned size() const override { return NbJoints; }
+    constexpr Joint getJoint(size_t i) const override { return m_joints[i]; }
 
     // ------------------------------------------------------------------ mapping
-    std::vector<double> thetas(double const* q, size_t s) const {
+    std::vector<double> thetas(double const* q, size_t s) const override {
         const unsigned n = size();
         std::vector<double> t(n, 0.0);
         for (unsigned i = 0; i < n && i < s; i++) {
-            if (A.size() != n * n) t[i] = q[i];
-            else for (unsigned j = 0; j < n && j < s; j++) t[i] += A[i * n + j] * q[j];
-            if (b.size() == n) t[i] += b[i];
+            if (m_A.size() != n * n) t[i] = q[i];
+            else for (unsigned j = 0; j < n && j < s; j++) t[i] += m_A[i * n + j] * q[j];
+            if (m_b.size() == n) t[i] += m_b[i];
         }
         return t;
     }
 
-    std::vector<double> thetas(const std::vector<double> & q) const {
-        return thetas(q.data(), q.size());
-    }
-
-    // ------------------------------------------------------------------ kinematics (theta: angles of the model)
-    Rigid exponential(unsigned i, double theta) const {
-        const Joint & j = joints[i];
-        if (j.prismatic) return Rigid(j.direction * theta, Quat(0, 0, 0, 1));
-        const Vec3d r = j.direction * theta;
-        const Quat R = Quat::createFromRotationVector(r[0], r[1], r[2]);
-        return Rigid(j.point - R.rotate(j.point), R);   // rotation around the axis through p
-    }
-
-    // pose of the body k (0: base, k: moved by the joints 0..k-1), relative to its pose for theta = 0
-    Rigid body(unsigned k, const std::vector<double> & theta) const {
-        Rigid T = identity();
-        for (unsigned i = 0; i < k && i < size() && i < theta.size(); i++) T = compose(T, exponential(i, theta[i]));
-        return T;
-    }
+    
 
     // pose of the tool
-    Rigid forward(const std::vector<double> & theta) const { return compose(body(size(), theta), tool); }
-
-    // ------------------------------------------------------------------ text
-    bool parseModel(const std::string & text) {
-        std::istringstream in(text);
-        unsigned n = 0;
-        if (!(in >> n) || n == 0) return false;
-        std::vector<Joint> js(n);
-        for (auto & j : js) {
-            char type = 0;
-            in >> type >> j.direction[0] >> j.direction[1] >> j.direction[2] >> j.point[0] >> j.point[1] >> j.point[2];
-            if (!in || (type != 'R' && type != 'r' && type != 'P' && type != 'p')) return false;
-            j.prismatic = (type == 'P' || type == 'p');
-            j.direction /= j.direction.norm();
-        }
-        in >> std::ws;
-        while (std::isalpha(in.peek())) in.get();   // keyword "tool"
-        Vec3d p;
-        double qx, qy, qz, qw;
-        if (!(in >> p[0] >> p[1] >> p[2] >> qx >> qy >> qz >> qw)) return false;
-        Quat q(qx, qy, qz, qw);
-        q.normalize();
-        joints = js;
-        tool = Rigid(p, q);
-        return true;
-    }
-
-    bool parseMapping(const std::string & text) {
-        const unsigned n = size();
-        std::istringstream in(text);
-        std::vector<double> values;
-        double v;
-        while (in >> v) values.push_back(v);
-        if (values.empty()) { A.clear(); b.clear(); return true; }
-        if (values.size() != n * n + n) return false;
-        A.assign(values.begin(), values.begin() + n * n);
-        b.assign(values.begin() + n * n, values.end());
-        return true;
-    }
-
-    // ------------------------------------------------------------------ rigid helpers
-    static Rigid identity() { return Rigid(Vec3d(0, 0, 0), Quat(0, 0, 0, 1)); }
-
-    static Rigid compose(const Rigid & a, const Rigid & b) {
-        Quat q = a.getOrientation() * b.getOrientation();
-        q.normalize();
-        return Rigid(a.getCenter() + a.getOrientation().rotate(b.getCenter()), q);
-    }
-
-    static Rigid inverse(const Rigid & a) {
-        const Quat qi = a.getOrientation().inverse();
-        return Rigid(qi.rotate(-a.getCenter()), qi);
-    }
+    Rigid forward(const std::vector<double> & theta) const { return compose(body(size(), theta), m_tool); }
 };
+
+using PoEBase = ProductOfExponentialsBase;
+template<size_t N>
+using PoE = ProductOfExponentials<N>;
 
 } // namespace assist::haptics
