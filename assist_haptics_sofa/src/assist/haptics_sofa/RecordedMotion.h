@@ -27,6 +27,7 @@ public:
 
         read_state = add_sofa<sofa::component::playback::ReadState>("ReadState");
         mechanical_object = add_sofa<sofa::component::statecontainer::MechanicalObject<sofa::defaulttype::Rigid3Types> >("Object");
+        set_pause(false);
     }
 
     ~RecordedMotion() override { stopHapticThread(); }
@@ -36,14 +37,13 @@ public:
 
         const auto positions = mechanical_object->readPositions();
         if(positions.empty()) return;
-        auto & pos = d_end_effector.beginEdit();
+        
         const auto& rigid = positions[0];
         auto const& p = rigid.getCenter();
         auto const& o = rigid.getOrientation();
-        pos.getCenter() = {p[0], p[1], p[2]};
-        pos.getOrientation() = {o[0], o[1], o[2], o[3]};
+        
+        set_local_end_effector({p[0], p[1], p[2]}, {o[0], o[1], o[2], o[3]});
 
-        d_end_effector.endEdit();
     }
 };
 
