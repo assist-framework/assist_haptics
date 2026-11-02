@@ -2,6 +2,7 @@
 #include <assist/haptics/ProceduralMotion.h>
 #include <assist/haptics/ButtonControl.h>
 #include <assist/haptics/ForceShaping.h>
+#include <assist/haptics/AsyncControl.h>
 
 namespace assist::haptics {
 

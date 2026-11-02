@@ -3,7 +3,7 @@
 #include <assist/visual/custom_gui/BaseCustomGUI.h>
 #include <assist/core/model/nodes/DataNode.h>
 #include <imgui_internal.h>
-#include <assist/haptics/Controller.h>
+#include <assist/haptics/AsyncControl.h>
 
 namespace assist::haptics {
 

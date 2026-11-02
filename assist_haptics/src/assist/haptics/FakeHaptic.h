@@ -59,7 +59,7 @@ public:
 
         void on_internal_signal(int*) override {
             owner.execute();
-            owner.ev_step.notify_event(owner.get_dt());
+            // owner.ev_step.notify_event(owner.get_dt());
         }
     } m_task;
 
