@@ -1,6 +1,6 @@
 #pragma once
 
-#include <assist/haptics/Controller.h>
+#include <assist/haptics/AsyncControl.h>
 #include <assist/core/model/tasks/TaskInputs.h>
 
 namespace assist::haptics {
