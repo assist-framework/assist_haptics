@@ -17,9 +17,15 @@ private:
 
 public:
     core::Params<std::string> p_filename;
+    core::Params<double> p_playback_dt;
 
     RecordedMotion() : p_filename(_init("filename", "Record file"))
+        , p_playback_dt(_init(0.0, "playback_dt", "Optional SOFA time advance for each recorded-motion sample"))
     {
+        p_playback_dt.add_callback([this]() {
+            if (p_playback_dt.getValue() > 0.0)
+                setDt(p_playback_dt.getValue());
+        });
         p_filename.add_callback([&](){
             const auto path=core::helper::FileRepository::getFullPath(p_filename.getValue());
             read_state->d_filename.read(path.empty() ? p_filename.getValue() : path);
