@@ -13,6 +13,7 @@ class FakeHaptic : public Haptic
 
 public:
     core::InternalSignal<int> m_do_task;
+    core::SignalOut<int> ev_step;
     core::Params<uint> p_ellapsed;
     core::Params<bool> p_asynchronous;
     core::Params<uint> p_synchronous_step;
@@ -21,6 +22,7 @@ public:
         : Haptic(true)
         , m_running(true)
         , m_do_task(this)
+        , ev_step(_init("step", "Emitted after each haptic sample to advance the connected simulation"))
         , p_ellapsed(_init(1u, "ms_ellapsed", "milliseconds between two haptic step"))
         , p_asynchronous(_init(true, "asynchronous", "Runs the motion on its own thread"))
         , p_synchronous_step(_init(10u, "synchronous_step", "Number of haptic step per simulation step, in the synchronous case"))
@@ -59,7 +61,7 @@ public:
 
         void on_internal_signal(int*) override {
             owner.execute();
-            // owner.ev_step.notify_event(owner.get_dt());
+            owner.ev_step.notify_event(0);
         }
     } m_task;
 
