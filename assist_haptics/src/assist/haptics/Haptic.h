@@ -15,7 +15,7 @@ namespace assist::haptics {
  */
 class Haptic : public virtual core::SimpleTaskNode
              , public AsyncControl
-             , public EndEffectorProvider
+             , public virtual EndEffectorProvider
 {
 public:
     DataLinkIn<Vec3d> d_force;
@@ -23,7 +23,7 @@ public:
     Params<double> p_force_scale;
     Params<double> p_max_force;
     
-    Haptic(bool start_paused = false)
+    Haptic(bool start_paused = true)
     : AsyncControl(start_paused)
     , d_force(_init("force","Link to the force"))
     , p_force_scale(_init(0.001, "force_scale", "Scale applied to the rendered forces"))
