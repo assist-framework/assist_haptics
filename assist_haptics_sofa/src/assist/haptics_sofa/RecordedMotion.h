@@ -33,7 +33,6 @@ public:
 
         read_state = add_sofa<sofa::component::playback::ReadState>("ReadState");
         mechanical_object = add_sofa<sofa::component::statecontainer::MechanicalObject<sofa::defaulttype::Rigid3Types> >("Object");
-        set_pause(false);
     }
 
     ~RecordedMotion() override { stopHapticThread(); }
