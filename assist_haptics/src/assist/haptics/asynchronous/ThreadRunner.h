@@ -1,15 +1,15 @@
 #pragma once
 
 #include <assist/core/model/nodes/SimpleTaskNode.h>
+#include <assist/core/components/RTScheduler.h>
 
 #include <atomic>
-#include <chrono>
 
 namespace assist::haptics {
 
 /// @brief Controls Haptic node to either pause or resume their inner thread.
-struct HapticControl {
-    HapticControl(bool pause) : m_paused(pause) {}
+struct ThreadControlEvent {
+    ThreadControlEvent(bool pause) : m_paused(pause) {}
 
     inline bool is_paused() { return m_paused; }
     inline bool is_resumed() { return !m_paused; }
@@ -21,30 +21,50 @@ private:
 /**
  * @brief A small interface providing basic thread-safe control helper function.
  */
-class AsyncControl : public virtual core::SimpleTaskNode
-    , public core::TaskInput_OnSignal<HapticControl>
+class ThreadRunner : public virtual core::SimpleTaskNode
+    , public core::TaskInput_OnSignal<ThreadControlEvent>
 {
 private:
-    // using clock_t = std::chrono::high_resolution_clock;
-    // clock_t::time_point m_last_tick;
+    using clock_t = std::chrono::high_resolution_clock;
+    clock_t::time_point m_last_tick;
 
-protected:
+    std::atomic<bool> m_is_running;
     std::atomic<bool> m_pause_required;
     std::atomic<bool> m_pause_granted;
 
+    std::thread m_thread;
 
 public:
-    AsyncControl(bool start_paused = true)
-        : core::TaskInput_OnSignal<HapticControl>("sync", "Stops the thread to synchronize with the simulation.")
+    SignalOut<core::RTEvent> ev_step;
+
+    ThreadRunner(bool start_paused = true)
+        : core::TaskInput_OnSignal<ThreadControlEvent>("sync", "Stops the thread to synchronize with the simulation.")
+        , m_is_running(true)
         , m_pause_required(start_paused)
         , m_pause_granted(start_paused)
+        , m_thread(&ThreadRunner::execute, this)
+        , ev_step(_init("step", "Thread step"))
     {}
 
-    void on_signal(HapticControl* ev) override {
+    ~ThreadRunner() {
+        m_is_running = false;
+        m_thread.join();
+    }
+
+    void on_signal(ThreadControlEvent* ev) override {
         set_pause(ev->is_paused());
     }
 
-protected:
+private:
+    void execute() {
+        std::cout << "[ThreadRunner] Starting.\n";
+        while(m_is_running) {
+            wait_if_paused();
+            ev_step.notify_event(get_dt());
+        }
+        std::cout << "[ThreadRunner] Stopping.\n";
+    }
+
     /// @brief Passively wait until a resume control is sent.
     /// Should be called at the start of the controlled thread
     void wait_if_paused() {
@@ -65,33 +85,32 @@ protected:
             while(!m_pause_granted.load())
                 m_pause_granted.wait(false);
         } else {
-            // m_last_tick = clock_t::now();
+            m_last_tick = clock_t::now();
         }
     }
 
-private:
     /// @brief Returns the elapsed time since the last call to get_dt
-    // double get_dt() {
-    //     auto tick = m_last_tick;
-    //     m_last_tick = clock_t::now();
-    //     return std::chrono::duration_cast<std::chrono::microseconds>(m_last_tick - tick).count() / 1000000.0;
-    // }
+    double get_dt() {
+        auto tick = m_last_tick;
+        m_last_tick = clock_t::now();
+        return std::chrono::duration_cast<std::chrono::microseconds>(m_last_tick - tick).count() / 1000000.0;
+    }
 };
 
 
 /// @brief A node to control haptic interfaces.
-class Controller : public core::SimpleTaskNode {
+class ThreadController : public core::SimpleTaskNode {
 public:
-    core::SignalOut<HapticControl> ev_control;
+    core::SignalOut<ThreadControlEvent> ev_control;
 
-    Controller()
+    ThreadController()
         : ev_control(_init("control", "Control haptic thread"))
     {
         s_controllers.push_back(this);
     }
 
-    ~Controller() {
-        for(Controller *& controller : s_controllers) {
+    ~ThreadController() {
+        for(ThreadController *& controller : s_controllers) {
             if(controller != this) continue;
 
             // O(1) deletion
@@ -105,7 +124,7 @@ public:
 
     /// @brief A list of instanciated controllers to easily iterate over them.
     /// It is used by the Controller menu GUI
-    inline static std::vector<Controller*> s_controllers = {};
+    inline static std::vector<ThreadController*> s_controllers = {};
 };
 
 

@@ -3,7 +3,6 @@
 #include <assist/core/model/nodes/SimpleTaskNode.h>
 #include <assist/core/components/RTScheduler.h>
 #include <assist/core/type/RigidTypes.h>
-#include <assist/haptics/AsyncControl.h>
 #include <assist/haptics/EndEffectorProvider.h>
 
 #include <vector>
@@ -14,7 +13,6 @@ namespace assist::haptics {
  * @brief A base class providing a common thread-safe API for Haptics devices. 
  */
 class Haptic : public virtual core::SimpleTaskNode
-             , public AsyncControl
              , public virtual EndEffectorProvider
 {
 public:
@@ -23,16 +21,18 @@ public:
     Params<double> p_force_scale;
     Params<double> p_max_force;
     
-    Haptic(bool start_paused = true)
-    : AsyncControl(start_paused)
-    , d_force(_init("force","Link to the force"))
+    Haptic()
+    : d_force(_init("force","Link to the force"))
     , p_force_scale(_init(0.001, "force_scale", "Scale applied to the rendered forces"))
     , p_max_force(_init(0.0, "max_force", "Max force outputed to the device"))
     {}
 
+    // Must be overridden by children classes
+    using core::TaskInput_OnSignal<core::RTEvent>::on_signal;
+
 protected:
     /// @brief Given a force expressed in the simulation's frame, transforms it to the haptic's frame, while enforcing the parameter max_force.
-    inline void get_real_force(Vec3d & force)
+    inline void transform_force(Vec3d & force)
     {
         force = get_world_base_orientation().inverseRotate(force) * p_force_scale.getValue();
 

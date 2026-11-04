@@ -1,6 +1,6 @@
 #pragma once
 
-#include <assist/haptics/AsyncControl.h>
+#include <assist/haptics/asynchronous/ThreadRunner.h>
 #include <assist/core/model/tasks/TaskInputs.h>
 
 namespace assist::haptics {
@@ -13,7 +13,7 @@ class ButtonControl : public core::SimpleTaskNode
                     , public core::TaskInput_OnTaskValidation {
 public:
     core::DataLinkIn<bool> l_pressed;
-    core::SignalOut<HapticControl> ev_control;
+    core::SignalOut<ThreadControlEvent> ev_control;
 
     ButtonControl()
         : l_pressed(_init("pressed", "Bool to convert: true = resume, false = pause"))

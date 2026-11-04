@@ -1,11 +1,11 @@
 #pragma once
 
-#include <assist/haptics/FakeHaptic.h>
+#include <assist/haptics/Haptic.h>
 #include <random>
 
 namespace assist::haptics {
 
-class ProceduralMotion : public FakeHaptic {
+class ProceduralMotion : public Haptic {
 private:
     double m_t;
     double m_t_offset;
@@ -51,7 +51,7 @@ public:
         });
     }
 
-    void execute() override {
+    void on_signal(core::RTEvent*) override {
         auto & pos = d_end_effector.beginEdit().getCenter();
 
         auto const& base = p_base_position.getValue();

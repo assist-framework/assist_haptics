@@ -1,4 +1,4 @@
-#include <assist/haptics/FakeHaptic.h>
+#include <assist/haptics/Haptic.h>
 #include <assist/sofaplugin/AssistSofaContext.h>
 #include <assist/core/helper/Scheduler.h>
 #include <assist/core/helper/FileRepository.h>
@@ -9,7 +9,7 @@
 namespace assist::haptics {
 
 class RecordedMotion 
-    : public virtual FakeHaptic
+    : public virtual Haptic
     , public virtual sofaplugin::AssistSofaContext {
 private:
     sofa::component::playback::ReadState * read_state;
@@ -35,9 +35,7 @@ public:
         mechanical_object = add_sofa<sofa::component::statecontainer::MechanicalObject<sofa::defaulttype::Rigid3Types> >("Object");
     }
 
-    ~RecordedMotion() override { stopHapticThread(); }
-
-    void execute() override {
+    void on_signal(core::RTEvent *) override {
         step();
 
         const auto positions = mechanical_object->readPositions();
@@ -47,7 +45,7 @@ public:
         auto const& p = rigid.getCenter();
         auto const& o = rigid.getOrientation();
         
-        set_local_end_effector({p[0], p[1], p[2]}, {o[0], o[1], o[2], o[3]});
+        transform_end_effector({p[0], p[1], p[2]}, {o[0], o[1], o[2], o[3]});
 
     }
 };

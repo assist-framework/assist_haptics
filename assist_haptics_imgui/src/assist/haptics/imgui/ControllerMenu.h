@@ -3,7 +3,7 @@
 #include <assist/visual/custom_gui/BaseCustomGUI.h>
 #include <assist/core/model/nodes/DataNode.h>
 #include <imgui_internal.h>
-#include <assist/haptics/AsyncControl.h>
+#include <assist/haptics/asynchronous/ThreadRunner.h>
 
 namespace assist::haptics {
 
@@ -14,12 +14,12 @@ public:
     : visual::SubMenuBar("Haptic Control") {}
 
     void draw_menu() override {
-        if(Controller::s_controllers.empty()) {
+        if(ThreadController::s_controllers.empty()) {
             ImGui::Text("No Controller node found.");
             return;
         }
 
-        for(Controller const* controller : Controller::s_controllers) {
+        for(ThreadController const* controller : ThreadController::s_controllers) {
             ImGui::PushID(controller);
 
             ImGui::Text("%s", controller->getName());
