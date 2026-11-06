@@ -41,13 +41,15 @@ public:
         : core::TaskInput_OnSignal<ThreadControlEvent>("sync", "Stops the thread to synchronize with the simulation.")
         , m_is_running(true)
         , m_pause_required(start_paused)
-        , m_pause_granted(start_paused)
+        , m_pause_granted(false)
         , m_thread(&ThreadRunner::execute, this)
         , ev_step(_init("step", "Thread step"))
     {}
 
     ~ThreadRunner() {
         m_is_running = false;
+        m_pause_required = false;
+        m_pause_required.notify_all();
         m_thread.join();
     }
 
@@ -60,6 +62,7 @@ private:
         std::cout << "[ThreadRunner] Starting.\n";
         while(m_is_running) {
             wait_if_paused();
+            if (!m_is_running) break;
             ev_step.notify_event(get_dt());
         }
         std::cout << "[ThreadRunner] Stopping.\n";
@@ -68,11 +71,12 @@ private:
     /// @brief Passively wait until a resume control is sent.
     /// Should be called at the start of the controlled thread
     void wait_if_paused() {
-        while(m_pause_required.load()) {
+        while(m_is_running && m_pause_required.load()) {
             m_pause_granted = true;
             m_pause_granted.notify_all();
             m_pause_required.wait(true);
             m_pause_granted = false;
+            m_pause_granted.notify_all();
         }
     }
 
@@ -85,6 +89,10 @@ private:
             while(!m_pause_granted.load())
                 m_pause_granted.wait(false);
         } else {
+            // Do not report a resume until the worker has actually left its
+            // paused state. Otherwise the next pause can observe a stale ack.
+            while(m_pause_granted.load())
+                m_pause_granted.wait(true);
             m_last_tick = clock_t::now();
         }
     }
