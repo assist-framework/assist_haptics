@@ -23,8 +23,8 @@ public:
     
     Haptic()
     : d_force(_init("force","Link to the force"))
-    , p_force_scale(_init(0.001, "force_scale", "Scale applied to the rendered forces"))
-    , p_max_force(_init(0.0, "max_force", "Max force outputed to the device"))
+    , p_force_scale(_init(1.0, "force_scale", "Scale applied to the rendered forces"))
+    , p_max_force(_init(10.0, "max_force", "Max force outputed to the device"))
     {}
 
     // Must be overridden by children classes
