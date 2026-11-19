@@ -34,6 +34,14 @@ public:
             d_end_effector.endEdit();
         });
 
+        // end effector at the base until the first update (Lilian, 17/11/2026): else (0, 0, 0) was read by the
+        // scene before the first motion step
+        p_base_position.add_callback([&](){
+            auto & pos = d_end_effector.beginEdit();
+            pos.getCenter() = p_base_position.getValue();
+            d_end_effector.endEdit();
+        });
+
         p_speed.add_callback([&](){
             m_t_offset = 1 / p_speed.getValue();
         });

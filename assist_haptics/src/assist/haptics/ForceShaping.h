@@ -12,6 +12,8 @@ namespace assist::haptics {
 
 /// @brief Shapes a measured force before it is rendered by a haptic device (for instance the force measured by a
 /// robot, sent to the `force` input of a Touch): low-pass filter, dead band, gain and saturation, in this order.
+/// With `curve` > 0 the saturation is smooth: norm = max x (1 - exp(-norm / curve)), small forces amplified (felt
+/// from the first contact), large ones tending to max without a break (Lilian, 17/11/2026).
 /// Computed in the thread that writes `force`; the settings are hidden parameters, set in the Force tab of the
 /// inspector (plugin assist_haptics_imgui).
 class ForceShaping : public core::SimpleTaskNode
@@ -25,6 +27,7 @@ public:
     core::Params<double> p_deadband;
     core::Params<double> p_gain;
     core::Params<double> p_max;
+    core::Params<double> p_curve;
 
     ForceShaping()
         : l_force(_init("force", "Measured force (N), in the world of Assist"))
@@ -34,6 +37,7 @@ public:
         , p_deadband(_init(1.5, "deadband", "Forces below this norm are ignored (N), above it the norm is reduced by it (no jump)"))
         , p_gain(_init(0.1, "gain", "Gain applied after the dead band"))
         , p_max(_init(1.0, "max", "Maximum norm of the output (N, 0 = no limit)"))
+        , p_curve(_init(0.0, "curve", "Smooth saturation (with max > 0): norm = max x (1 - exp(-norm / curve)), curve in the units of the gained force; 0 = hard limit"))
     {
         addInputModification({&l_force});
     }
@@ -73,7 +77,11 @@ protected:
         if (p_enabled.getValue() && norm > deadband) {
             output = m_filtered * ((norm - deadband) / norm * p_gain.getValue());
             const double max = p_max.getValue();
-            if (max > 0.0 && output.norm() > max) {
+            const double curve = p_curve.getValue();
+            if (max > 0.0 && curve > 0.0) {   // smooth saturation
+                const double n = output.norm();
+                if (n > 1e-12) output *= max * (1.0 - std::exp(-n / curve)) / n;
+            } else if (max > 0.0 && output.norm() > max) {
                 output *= max / output.norm();
                 saturated = true;
             }
