@@ -28,20 +28,6 @@ public:
         , p_reset(_init("reset", "reset motion"))
         , p_random(_init("random", "random base position"))
     {
-        p_base_orientation.add_callback([&](){
-            auto & pos = d_end_effector.beginEdit();
-            pos.getOrientation() = p_base_orientation.getValue();
-            d_end_effector.endEdit();
-        });
-
-        // end effector at the base until the first update (Lilian, 17/11/2026): else (0, 0, 0) was read by the
-        // scene before the first motion step
-        p_base_position.add_callback([&](){
-            auto & pos = d_end_effector.beginEdit();
-            pos.getCenter() = p_base_position.getValue();
-            d_end_effector.endEdit();
-        });
-
         p_speed.add_callback([&](){
             m_t_offset = 1 / p_speed.getValue();
         });
@@ -60,16 +46,11 @@ public:
     }
 
     void on_signal(core::RTEvent*) override {
-        auto & pos = d_end_effector.beginEdit().getCenter();
-
-        auto const& base = p_base_position.getValue();
-
         double coeff = std::min(((m_t - m_t_offset) * p_speed.getValue()), 1.0);
         coeff = 1.0 - coeff * coeff;
 
-        pos = base - Vec3d(0, coeff * p_depth.getValue(), 0);
+        transform_end_effector(Vec3d(0,-coeff * p_depth.getValue(), 0), Quat(0, 0, 0, 1));
 
-        d_end_effector.endEdit();
 
         m_t = std::min(2.0 * m_t_offset, m_t + 0.001);
     }
