@@ -1,7 +1,11 @@
-# Haptics plugin
-This plugin provides a base class for integrating haptic interfaces into assist along with some tools.
+# Assist Haptics
 
-`assist_haptics` provides the core of the implementation.
-`assist_haptics_gl` provides a small GL visualization to locate the end_effector in the virtual world.
-`assist_haptics_imgui` provides a menu entry to easily control haptic interfaces.
-`assist_haptics_sofa` provides a sofa `playback::ReadState` component fulfilling the haptic interface ; capable of reading a file of recorded motion. This implementation is somewhat temporary and should be replaced by a sofa-independent implementation.
+Assist Haptics defines device-independent interfaces for haptic state and force feedback. Device plugins can use these contracts without coupling a workflow to one manufacturer.
+
+## Modules
+
+- **`assist_haptics`** provides the shared haptic interfaces and components.
+- **`assist_haptics_gl`** visualises an end-effector in the virtual scene.
+- **`assist_haptics_imgui`** adds interactive device controls and status.
+
+SOFA or robot integrations can consume the same haptic data through their dedicated adapter plugins.
